@@ -467,7 +467,7 @@ enum TraceAssistance: Int, CaseIterable, Sendable {
         switch self {
         case .followTheGlow: return "Stay on the comet trail."
         case .connectTheStars: return "Fly through each star in order."
-        case .flySolo: return "Use the start star and remember the shape."
+        case .flySolo: return "Start anywhere and write it in your own size."
         }
     }
 }

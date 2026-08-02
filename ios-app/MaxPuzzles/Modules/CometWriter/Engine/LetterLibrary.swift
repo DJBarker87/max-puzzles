@@ -187,7 +187,9 @@ enum LetterLibrary {
             )
         ]),
         LetterGlyph(character: "1", exampleWord: "one", family: .numbers, strokes: [
-            stroke([(0.46, 0.08), (0.46, 0.31), (0.46, 0.57), (0.46, 0.82)], style: .angular)
+            stroke([(0.29, 0.25), (0.47, 0.08)], style: .angular),
+            stroke([(0.47, 0.08), (0.47, 0.31), (0.47, 0.57), (0.47, 0.82)], style: .angular),
+            stroke([(0.25, 0.82), (0.47, 0.82), (0.69, 0.82)], style: .angular)
         ]),
         LetterGlyph(character: "2", exampleWord: "two", family: .numbers, strokes: [
             stroke([(0.25, 0.25), (0.29, 0.14), (0.40, 0.08), (0.54, 0.10), (0.64, 0.20), (0.64, 0.32), (0.56, 0.44), (0.43, 0.56), (0.31, 0.68), (0.23, 0.82), (0.44, 0.82), (0.68, 0.82)])

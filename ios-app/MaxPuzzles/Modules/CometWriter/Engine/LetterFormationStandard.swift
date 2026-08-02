@@ -206,8 +206,9 @@ enum LetterFormationStandard {
         ),
         "1": profile(
             .numeral, .numeral,
-            "Go straight down to the line.",
-            starts: [(0.46, 0.08)], ends: [(0.46, 0.82)]
+            "Up the flagpole, straight down, then give it a line to stand on.",
+            starts: [(0.29, 0.25), (0.47, 0.08), (0.25, 0.82)],
+            ends: [(0.47, 0.08), (0.47, 0.82), (0.69, 0.82)]
         ),
         "2": profile(
             .numeral, .numeral,

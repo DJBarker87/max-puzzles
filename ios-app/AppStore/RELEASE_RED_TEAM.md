@@ -1,8 +1,10 @@
 # App Store release red team
 
-Reviewed: 18 July 2026
+Reviewed: 24 July 2026
 
 ## Verdict
+
+Version 1.5 build 9 was archived from the parity-fix working tree, uploaded successfully, processed by Apple as `VALID`, and submitted to App Review on 24 July 2026. The independent pre-submission audit verified the exact build, manual release, free pricing, Kids ages 6–8 band, review details, categories, export-compliance declaration, and byte-matched all 16 screenshots. A separate post-submission query confirms the sole active iOS review item targets only version 1.5 and reports `WAITING_FOR_REVIEW`.
 
 Version 1.3 (build 5) was withdrawn from App Review on 18 July 2026. The guarded replacement verified it was the sole iOS review item in `WAITING_FOR_REVIEW`, canceled that submission, waited for `DEVELOPER_REJECTED`, detached build 5 and renamed the same editable version record to 1.4. No delete fallback was used.
 

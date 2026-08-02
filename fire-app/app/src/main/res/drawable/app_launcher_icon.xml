@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- A breathing margin preserves the alien-and-puzzle silhouette on legacy Fire launchers. -->
+    <item
+        android:left="8dp"
+        android:top="8dp"
+        android:right="8dp"
+        android:bottom="8dp">
+        <bitmap
+            android:gravity="center"
+            android:src="@drawable/app_icon" />
+    </item>
+</layer-list>

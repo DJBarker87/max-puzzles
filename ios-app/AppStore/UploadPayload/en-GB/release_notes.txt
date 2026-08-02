@@ -1,11 +1,10 @@
-Meet Dot-to-Dot Discovery:
+This update makes writing, number and spelling practice calmer and easier to use:
 
-• Reveal 84 independently reviewed illustrated pictures
-• Choose to press the next dot or trace each line
-• Recognise numbers across 1–10, 1–15 and 1–20 trails, plus selected 1–25 challenges
-• Follow authentic trails with no fake dots and no impossible unnumbered exterior corners
-• Colour picture-specific regions by tapping or by shading directly with a finger or Apple Pencil
-• Build subitising confidence with standard 1–5 dot patterns and quick star patterns
-• Occasionally practise writing a number in Comet Writer between pictures
-
-This update also adds Star Speller, private iCloud progress sync for family profiles and British-English letter-sound practice. Comet Writer works with a finger, with a stylus remaining optional.
+• Lets children begin Fly Solo handwriting anywhere and use their own letter size
+• Checks remembered shape and direction without invisible scale, baseline or endpoint rules
+• Keeps later strokes aligned to the child’s first touch on multi-stroke letters
+• Separates overlapping Dot-to-Dot number labels while keeping every trail accurate
+• Makes tiny colouring details, including eyes, much easier to select
+• Keeps the next-number prompt quiet until Hear is pressed
+• Teaches number 1 with its flagpole, downstroke and line to stand on
+• Removes two-letter words from Star Speller practice

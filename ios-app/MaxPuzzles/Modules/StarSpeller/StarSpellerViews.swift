@@ -268,13 +268,17 @@ enum StarSpellerPracticeGroup: String, CaseIterable, Identifiable {
     }
 
     func words(customWords: [String]) -> [String] {
+        let candidates: [String]
         switch self {
-        case .starterPhonics: return StarSpellerWordLibrary.starterPhonicsWords
-        case .soundPatterns: return StarSpellerWordLibrary.soundPatternWords
-        case .trickyWords: return StarSpellerWordLibrary.englandYearOneCommonExceptionWords
-        case .daysOfWeek: return StarSpellerWordLibrary.englandYearOneDays
-        case .mixed: return StarSpellerWordLibrary.englandYearOne
-        case .custom: return customWords
+        case .starterPhonics: candidates = StarSpellerWordLibrary.starterPhonicsWords
+        case .soundPatterns: candidates = StarSpellerWordLibrary.soundPatternWords
+        case .trickyWords: candidates = StarSpellerWordLibrary.englandYearOneCommonExceptionWords
+        case .daysOfWeek: candidates = StarSpellerWordLibrary.englandYearOneDays
+        case .mixed: candidates = StarSpellerWordLibrary.englandYearOne
+        case .custom: candidates = customWords
+        }
+        return candidates.filter {
+            CometLearningStore.normalizedCustomWord($0).count != 2
         }
     }
 }

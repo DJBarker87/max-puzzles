@@ -49,6 +49,92 @@ final class LetterPathValidatorTests: XCTestCase {
         XCTAssertEqual(CometRewardCalculator.characterPoints(for: 50), 5)
     }
 
+    func testFlySoloAcceptsTheSameCorrectFormationAtChildChosenScales() throws {
+        let glyph = try XCTUnwrap(LetterLibrary.glyph(for: "c"))
+        let stroke = try XCTUnwrap(glyph.strokes.first)
+
+        let choices: [(scale: CGFloat, start: LetterPoint)] = [
+            (0.55, LetterPoint(x: 0.18, y: 0.24)),
+            (1.35, LetterPoint(x: 0.76, y: 0.15))
+        ]
+        for choice in choices {
+            let trace = stroke.points.map { point in
+                LetterPoint(
+                    x: choice.start.x + (point.x - stroke.start.x) * choice.scale,
+                    y: choice.start.y + (point.y - stroke.start.y) * choice.scale
+                )
+            }
+            let match = ScaleAdaptiveStrokeMatcher.match(
+                trace: trace,
+                stroke: stroke,
+                glyphOrigin: stroke.start,
+                transform: nil
+            )
+
+            let transform = try XCTUnwrap(match.transform)
+            XCTAssertEqual(match.validation, .complete, "Scale \(choice.scale) should be accepted")
+            XCTAssertEqual(transform.scale, choice.scale, accuracy: 0.015)
+            XCTAssertLessThan(transform.apply(stroke.start).distance(to: choice.start), 0.015)
+        }
+    }
+
+    func testFlySoloStillRejectsAReversedFormation() throws {
+        let stroke = try XCTUnwrap(LetterLibrary.glyph(for: "o")?.strokes.first)
+        let reversedTrace = Array(stroke.points.reversed())
+        let match = ScaleAdaptiveStrokeMatcher.match(
+            trace: reversedTrace,
+            stroke: stroke,
+            glyphOrigin: stroke.start,
+            transform: nil
+        )
+
+        XCTAssertNotEqual(match.validation, .complete)
+    }
+
+    @MainActor
+    func testFlySoloAnchorsTheFirstTouchAndMovesLaterStartStarsWithIt() throws {
+        let glyph = try XCTUnwrap(LetterLibrary.glyph(for: "t"))
+        let viewModel = CometWriterViewModel(glyph: glyph, assistance: .flySolo)
+        let chosenScale = CGFloat(0.62)
+        let origin = glyph.strokes[0].start
+        let childAnchor = LetterPoint(x: 0.23, y: 0.19)
+
+        func transformed(_ point: LetterPoint) -> LetterPoint {
+            LetterPoint(
+                x: childAnchor.x + (point.x - origin.x) * chosenScale,
+                y: childAnchor.y + (point.y - origin.y) * chosenScale
+            )
+        }
+
+        let firstTrace = glyph.strokes[0].points.map(transformed)
+        XCTAssertEqual(viewModel.beginTrace(at: firstTrace[0]), .none)
+        firstTrace.dropFirst().dropLast().forEach { _ = viewModel.continueTrace(at: $0) }
+        XCTAssertEqual(viewModel.endTrace(at: firstTrace.last!), .strokeCompleted)
+        let transform = try XCTUnwrap(viewModel.recallTransform)
+        XCTAssertEqual(transform.scale, chosenScale, accuracy: 0.015)
+        XCTAssertLessThan(transform.apply(origin).distance(to: childAnchor), 0.015)
+
+        let expectedSecondStart = transformed(glyph.strokes[1].start)
+        XCTAssertLessThan(
+            viewModel.displayedGuidePoint(glyph.strokes[1].start).distance(to: expectedSecondStart),
+            0.015
+        )
+
+        let secondTrace = glyph.strokes[1].points.map(transformed)
+        XCTAssertEqual(viewModel.beginTrace(at: secondTrace[0]), .none)
+        secondTrace.dropFirst().dropLast().forEach { _ = viewModel.continueTrace(at: $0) }
+        XCTAssertEqual(viewModel.endTrace(at: secondTrace.last!), .letterCompleted)
+    }
+
+    func testHiddenWritingLineDoesNotCreateABaselineFailure() throws {
+        let stroke = try XCTUnwrap(LetterLibrary.glyph(for: "l")?.strokes.first)
+        var validator = LetterPathValidator(stroke: stroke, enforcesBaseline: false)
+
+        XCTAssertEqual(validator.begin(at: stroke.start), .ready)
+        let result = validator.add(LetterPoint(x: stroke.end.x, y: 0.94))
+        XCTAssertNotEqual(result, .belowBaseline)
+    }
+
     func testPerformanceBreakdownAlwaysEqualsTheAwardedScore() {
         let weakMetrics = CometPerformanceMetrics(
             averagePathDeviation: 1,
@@ -998,7 +1084,7 @@ final class LetterPathValidatorTests: XCTestCase {
             "y": [.down],
             "z": [.right],
             "0": [.downLeft],
-            "1": [.down],
+            "1": [.upRight, .down, .right],
             "2": [.upRight],
             "3": [.upRight],
             "4": [.downLeft, .down],
@@ -1138,6 +1224,21 @@ final class LetterPathValidatorTests: XCTestCase {
             XCTAssertLessThanOrEqual(try XCTUnwrap(points.map(\.y).max()), 0.86, character)
             XCTAssertGreaterThanOrEqual(try XCTUnwrap(points.map(\.y).max()), 0.72, character)
         }
+    }
+
+    func testOneUsesFlagpoleDownstrokeAndStandingLine() throws {
+        let one = try XCTUnwrap(LetterLibrary.glyph(for: "1"))
+        let profile = try XCTUnwrap(LetterFormationStandard.profile(for: "1"))
+
+        XCTAssertEqual(one.strokes.count, 3)
+        XCTAssertEqual(
+            profile.cue,
+            "Up the flagpole, straight down, then give it a line to stand on."
+        )
+        XCTAssertLessThan(one.strokes[0].end.y, one.strokes[0].start.y)
+        XCTAssertEqual(one.strokes[1].start.x, one.strokes[1].end.x, accuracy: 0.000_1)
+        XCTAssertEqual(one.strokes[2].start.y, one.strokes[2].end.y, accuracy: 0.000_1)
+        XCTAssertEqual(one.strokes[2].end.y, LetterWritingMetrics.baselineY, accuracy: 0.000_1)
     }
 
     func testEveryGlyphHasValidNormalizedStrokeData() throws {
@@ -1652,7 +1753,7 @@ final class LetterPathValidatorTests: XCTestCase {
     }
 
     @MainActor
-    func testProductionWritingStillRejectsDeepDipBelowBaseline() throws {
+    func testFlySoloDoesNotEnforceAnInvisibleBaseline() throws {
         let glyph = try XCTUnwrap(LetterLibrary.glyph(for: "l"))
         let stroke = try XCTUnwrap(glyph.strokes.first)
         let viewModel = CometWriterViewModel(glyph: glyph, assistance: .flySolo)
@@ -1666,10 +1767,10 @@ final class LetterPathValidatorTests: XCTestCase {
             x: stroke.end.x,
             y: LetterWritingMetrics.baselineY + 0.09
         )
-        XCTAssertEqual(viewModel.continueTrace(at: deepDip), .mistake)
-        XCTAssertEqual(viewModel.correctionKind, .baseline)
-        XCTAssertEqual(viewModel.correctionCounts[.baseline, default: 0], 1)
-        XCTAssertEqual(viewModel.mistakeCount, 1)
+        XCTAssertEqual(viewModel.continueTrace(at: deepDip), .none)
+        XCTAssertNil(viewModel.correctionKind)
+        XCTAssertEqual(viewModel.correctionCounts[.baseline, default: 0], 0)
+        XCTAssertEqual(viewModel.mistakeCount, 0)
     }
 
     func testTaughtDescendersMayTravelBelowTheBaseline() throws {

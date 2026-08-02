@@ -454,6 +454,108 @@ enum DotPuzzleGeometry {
     }
 }
 
+/// Keeps numbered badges readable without changing the authored trail geometry.
+///
+/// Some downloaded pictures deliberately contain very close turns. The true anchor remains where
+/// the line must be traced, while a colliding numeral can move to a nearby clear position and use
+/// a short leader line back to that anchor.
+enum DotNumberLabelLayout {
+    static func positions(
+        for anchors: [CGPoint],
+        in size: CGSize,
+        badgeDiameter: CGFloat
+    ) -> [CGPoint] {
+        guard size.width > 0, size.height > 0 else { return anchors }
+
+        let edgeInset = badgeDiameter / 2 + 4
+        let minimumSpacing = badgeDiameter + 4
+        let anchorClearance = badgeDiameter * 0.66
+        let radii = [
+            minimumSpacing * 0.88,
+            minimumSpacing * 1.38,
+            minimumSpacing * 1.92
+        ]
+        var placed: [CGPoint] = []
+        placed.reserveCapacity(anchors.count)
+
+        for (index, anchor) in anchors.enumerated() {
+            var candidates = [clamped(anchor, in: size, inset: edgeInset)]
+            let angularOffset = CGFloat(index % 4) * .pi / 8
+            for radius in radii {
+                for step in 0..<16 {
+                    let angle = angularOffset + CGFloat(step) * .pi / 8
+                    candidates.append(
+                        clamped(
+                            CGPoint(
+                                x: anchor.x + cos(angle) * radius,
+                                y: anchor.y + sin(angle) * radius
+                            ),
+                            in: size,
+                            inset: edgeInset
+                        )
+                    )
+                }
+            }
+
+            let best = candidates.min { left, right in
+                score(
+                    left,
+                    anchor: anchor,
+                    anchorIndex: index,
+                    allAnchors: anchors,
+                    placed: placed,
+                    minimumSpacing: minimumSpacing,
+                    anchorClearance: anchorClearance
+                ) < score(
+                    right,
+                    anchor: anchor,
+                    anchorIndex: index,
+                    allAnchors: anchors,
+                    placed: placed,
+                    minimumSpacing: minimumSpacing,
+                    anchorClearance: anchorClearance
+                )
+            } ?? anchor
+            placed.append(best)
+        }
+        return placed
+    }
+
+    private static func score(
+        _ candidate: CGPoint,
+        anchor: CGPoint,
+        anchorIndex: Int,
+        allAnchors: [CGPoint],
+        placed: [CGPoint],
+        minimumSpacing: CGFloat,
+        anchorClearance: CGFloat
+    ) -> CGFloat {
+        var result = hypot(candidate.x - anchor.x, candidate.y - anchor.y) * 0.12
+
+        for prior in placed {
+            let separation = hypot(candidate.x - prior.x, candidate.y - prior.y)
+            if separation < minimumSpacing {
+                result += 10_000 + (minimumSpacing - separation) * 1_000
+            }
+        }
+
+        for (index, otherAnchor) in allAnchors.enumerated() where index != anchorIndex {
+            let separation = hypot(candidate.x - otherAnchor.x, candidate.y - otherAnchor.y)
+            if separation < anchorClearance {
+                result += 9_000 + (anchorClearance - separation) * 900
+            }
+        }
+        return result
+    }
+
+    private static func clamped(_ point: CGPoint, in size: CGSize, inset: CGFloat) -> CGPoint {
+        CGPoint(
+            x: min(max(point.x, inset), max(inset, size.width - inset)),
+            y: min(max(point.y, inset), max(inset, size.height - inset))
+        )
+    }
+}
+
 enum SubitizingChallenge {
     static func quantity(for puzzleID: String) -> Int {
         let value = puzzleID.unicodeScalars.reduce(0) { $0 + Int($1.value) }

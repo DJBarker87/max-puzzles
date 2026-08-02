@@ -676,7 +676,11 @@ final class CometLearningStore: ObservableObject {
     }
 
     var activeSpellingSession: StarSpellerSessionSnapshot? {
-        spellingSessions.first { $0.profileID == activeProfileID }
+        guard let session = spellingSessions.first(where: { $0.profileID == activeProfileID }),
+              session.words.allSatisfy({
+                  Self.normalizedCustomWord($0).count != 2
+              }) else { return nil }
+        return session
     }
 
     var activePoints: Int {
@@ -955,7 +959,9 @@ final class CometLearningStore: ObservableObject {
         var seen = Set<String>()
         let uniqueWords = allowed.filter { word in
             let normalized = Self.normalizedCustomWord(word)
-            return !normalized.isEmpty && seen.insert(normalized).inserted
+            return !normalized.isEmpty
+                && normalized.count != 2
+                && seen.insert(normalized).inserted
         }
         guard !uniqueWords.isEmpty else { return [] }
 

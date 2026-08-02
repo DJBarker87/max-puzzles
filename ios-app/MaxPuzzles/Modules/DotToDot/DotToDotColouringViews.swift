@@ -1399,8 +1399,6 @@ private struct SemanticColourCanvas: View {
                     }
                 }
 
-                semanticLabels(in: geometry.size)
-
                 DotColourLineArtworkView(puzzle: puzzle)
 
                 if mode == .tapToFill {
@@ -1413,11 +1411,21 @@ private struct SemanticColourCanvas: View {
                                         value.location,
                                         in: geometry.size
                                     )
-                                    onTap(DotSemanticMaskHitTester.regionID(at: point, in: plan))
+                                    onTap(
+                                        DotSemanticMaskHitTester.regionID(
+                                            at: point,
+                                            in: plan,
+                                            labelHitRadius: 0.06
+                                        )
+                                    )
                                 }
                         )
                         .accessibilityHidden(true)
                 }
+
+                // Keep the generous 44-point numbered controls above the full-canvas gesture
+                // layer. Tiny details such as eyes remain easy to fill without enlarging the art.
+                semanticLabels(in: geometry.size)
             }
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay(
@@ -1839,7 +1847,11 @@ enum DotSemanticMaskHitTester {
         return cache
     }()
 
-    static func regionID(at point: CGPoint, in plan: DotSemanticColourPlan) -> Int? {
+    static func regionID(
+        at point: CGPoint,
+        in plan: DotSemanticColourPlan,
+        labelHitRadius: CGFloat = 0
+    ) -> Int? {
         // Check smaller foreground detail layers first, then the broad body layer, and leave the
         // generated background mask until last at antialiased shared boundaries.
         let foreground = plan.swatches.filter { !$0.isBackground }.reversed()
@@ -1849,7 +1861,29 @@ enum DotSemanticMaskHitTester {
         for background in plan.swatches where background.isBackground {
             if contains(point, maskArt: background.maskArt) { return background.id }
         }
+
+        if labelHitRadius > 0 {
+            return labelRegionID(at: point, in: plan, within: labelHitRadius)
+        }
         return nil
+    }
+
+    static func labelRegionID(
+        at point: CGPoint,
+        in plan: DotSemanticColourPlan,
+        within radius: CGFloat
+    ) -> Int? {
+        plan.swatches
+            .flatMap { swatch in swatch.labelPoints.map { (swatch.id, $0) } }
+            .map { regionID, label in
+                (
+                    regionID,
+                    hypot(point.x - label.x, point.y - label.y)
+                )
+            }
+            .filter { $0.1 <= radius }
+            .min { $0.1 < $1.1 }?
+            .0
     }
 
     static func contains(_ point: CGPoint, maskArt: DotPuzzleReferenceArt) -> Bool {

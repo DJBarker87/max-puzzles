@@ -1,5 +1,10 @@
 # Max's Puzzles
 
+Platform apps:
+
+- `ios-app/` — shipping native SwiftUI app
+- `fire-app/` — native Jetpack Compose port for Amazon Fire tablets
+
 A fun, educational maths puzzle platform for children aged 5-11. Built as a gift for Max (age 6), this project features a **hub-and-spoke architecture** where a central hub provides shared services and independent puzzle modules plug into it. The first module is **Circuit Challenge** - a path-finding puzzle that reinforces mental arithmetic through engaging gameplay.
 
 Available as a **responsive web app** (React + TypeScript) and a **native iOS app** (SwiftUI).

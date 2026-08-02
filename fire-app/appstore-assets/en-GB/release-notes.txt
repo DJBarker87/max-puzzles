@@ -1,0 +1,9 @@
+This update makes Fly Solo handwriting fairer on a blank canvas:
+
+• Children can begin the remembered letter anywhere
+• Their first touch becomes the letter’s anchor
+• Their completed first stroke establishes their chosen size
+• Correct shapes are no longer rejected for an invisible template scale, baseline or endpoint
+• Later strokes stay aligned to the child’s first mark
+
+The app remains private, offline-first, advert-free and free of in-app purchases.

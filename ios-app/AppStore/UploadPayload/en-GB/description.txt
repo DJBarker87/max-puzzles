@@ -8,7 +8,7 @@ Recognise numbers while revealing 84 hand-reviewed, child-friendly pictures. Eve
 
 • Choose Tap dots to press the next number, or Trace lines to draw from the last dot to the next
 • Build confidence across number ranges 1–10, 1–15 and 1–20, with selected 1–25 adventures
-• See and hear the next number, with a gentle hint if needed
+• Press Hear whenever a spoken reminder of the next number would help
 • Scan the whole field: varied spacing makes the number more useful than simply choosing the nearest dot
 • Zoom into the finished artwork and colour meaningful regions using picture-specific colours
 • Choose quick tap-to-shade or colour directly with a finger or Apple Pencil

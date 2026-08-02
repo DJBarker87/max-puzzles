@@ -99,23 +99,22 @@ A grown-up gate protects detailed progress tools, reports, custom words, profile
 
 `alphabet,phonics,spelling,numbers,dot to dot,handwriting,subitising,maths,children,stylus`
 
-## What's New in version 1.4
+## What's New in version 1.6
 
-Meet Dot-to-Dot Discovery:
+This update makes writing, number and spelling practice calmer and easier to use:
 
-• Reveal 84 independently reviewed illustrated pictures
-• Choose to press the next dot or trace each line
-• Recognise numbers across 1–10, 1–15 and 1–20 trails, plus selected 1–25 challenges
-• Follow authentic trails with no fake dots and no impossible unnumbered exterior corners
-• Colour picture-specific regions by tapping or by shading directly with a finger or Apple Pencil
-• Build subitising confidence with standard 1–5 dot patterns and quick star patterns
-• Occasionally practise writing a number in Comet Writer between pictures
-
-This update also adds Star Speller, private iCloud progress sync for family profiles and British-English letter-sound practice. Comet Writer works with a finger, with a stylus remaining optional.
+• Lets children begin Fly Solo handwriting anywhere and use their own letter size
+• Checks remembered shape and direction without invisible scale, baseline or endpoint rules
+• Keeps later strokes aligned to the child’s first touch on multi-stroke letters
+• Separates overlapping Dot-to-Dot number labels while keeping every trail accurate
+• Makes tiny colouring details, including eyes, much easier to select
+• Keeps the next-number prompt quiet until Hear is pressed
+• Teaches number 1 with its flagpole, downstroke and line to stand on
+• Removes two-letter words from Star Speller practice
 
 ## App Review notes
 
-Version 1.4 adds Dot-to-Dot Discovery, Star Speller and private progress sync through Apple's NSUbiquitousKeyValueStore. No developer account, payment or network connection is required. The app contains no adverts, in-app purchases, third-party analytics or tracking SDKs.
+Version 1.6 improves the existing Comet Writer, Dot-to-Dot and Star Speller experiences. In Comet Writer’s third Fly Solo stage, the child’s first touch now anchors the remembered letter anywhere on the blank canvas and the completed stroke establishes their chosen scale. Correct formations are checked for shape and taught direction without hidden template-size, baseline or endpoint penalties; later strokes remain positioned relative to that first touch. Dot number labels now avoid overlaps without changing the underlying trail, tiny colouring regions have larger semantic touch targets, and the target number is spoken only after Hear is pressed. Number 1 uses a three-stroke formation with a baseline, and all two-letter words are excluded from spelling practice. No developer account, payment or network connection is required. The app contains no adverts, in-app purchases, third-party analytics or tracking SDKs.
 
 Suggested review path:
 
@@ -146,7 +145,7 @@ Apple says data it collects through an Apple framework is not the developer's di
 
 ## Export compliance
 
-Version 1.4 build 8 contains no custom cryptography and declares `ITSAppUsesNonExemptEncryption = false`. Its only off-device data path is Apple's system-provided iCloud key-value service. If App Store Connect asks, answer that the app does not use non-exempt encryption. Re-audit before any release that adds custom cryptography, a developer backend or a third-party SDK.
+Version 1.6 build 10 contains no custom cryptography and declares `ITSAppUsesNonExemptEncryption = false`. Its only off-device data path is Apple's system-provided iCloud key-value service. If App Store Connect asks, answer that the app does not use non-exempt encryption. Re-audit before any release that adds custom cryptography, a developer backend or a third-party SDK.
 
 ## Screenshot upload order
 

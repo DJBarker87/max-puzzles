@@ -1,0 +1,14 @@
+Maxi’s Mighty Mindgames is a local-first educational app for children. It contains no adverts, in-app purchases, developer account, analytics, tracking, chat, social feed or unrestricted web access. It does not request the Internet permission.
+
+Microphone access is optional. It is requested only after a grown-up passes the multiplication gate, opens Mission Control, adds a custom spelling word and explicitly chooses Record. The resulting pronunciation file remains in the app’s private local storage.
+
+Suggested test path:
+
+1. Complete first-run profile setup.
+2. Open Dot-to-Dot Discovery. Verify that the next-number prompt stays hidden until Hear is pressed, labels do not overlap, and small colouring regions such as eyes are easy to select.
+3. Open Comet Writer and practise number 1. Its formation is flagpole up, downstroke, then baseline.
+4. Open Star Speller and start several missions. Two-letter words are excluded.
+5. Open Circuit Challenge and play a Story level or configure Quick Play.
+6. Pass the adult multiplication gate to review profiles, reports and optional custom-word recording.
+
+The app asks Android Text-to-Speech for a British-English voice where one is available on the test device. It remains usable if no compatible voice is installed.

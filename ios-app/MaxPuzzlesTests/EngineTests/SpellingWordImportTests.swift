@@ -249,9 +249,17 @@ final class SpellingWordImportTests: XCTestCase {
             StarSpellerWordLibrary.englandYearOneDays
         )
         XCTAssertEqual(
-            StarSpellerPracticeGroup.custom.words(customWords: ["max", "rocket"]),
+            StarSpellerPracticeGroup.custom.words(customWords: ["an", "max", "rocket"]),
             ["max", "rocket"]
         )
+        for group in StarSpellerPracticeGroup.allCases {
+            XCTAssertFalse(
+                group.words(customWords: ["an", "max"]).contains {
+                    CometLearningStore.normalizedCustomWord($0).count == 2
+                },
+                "\(group.title) must not offer two-letter spelling words"
+            )
+        }
     }
 
     @MainActor

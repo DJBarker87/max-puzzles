@@ -606,7 +606,6 @@ struct DotToDotPlayView: View {
     @State private var writingBreakNumeral: Int?
     @State private var showsWritingBreak = false
     @State private var requiredAudioToken: UUID?
-    @State private var initialPromptTask: Task<Void, Never>?
     @State private var wrongRealClearTask: Task<Void, Never>?
     @State private var completionTransitionTask: Task<Void, Never>?
     @State private var isExiting = false
@@ -695,7 +694,6 @@ struct DotToDotPlayView: View {
         }
         .onDisappear {
             persistConnectionProgress()
-            initialPromptTask?.cancel()
             wrongRealClearTask?.cancel()
             completionTransitionTask?.cancel()
             wrongSubitizingClearTask?.cancel()
@@ -912,7 +910,6 @@ struct DotToDotPlayView: View {
                 }
                 controlButton("Hint", icon: "lightbulb.fill") {
                     withAnimation(.easeInOut(duration: 0.2)) { showsHint = true }
-                    NumeralSpeechService.shared.speakPrompt(expectedNumeral)
                 }
                 controlButton("Restart", icon: "arrow.counterclockwise") {
                     requestRestart()
@@ -962,10 +959,6 @@ struct DotToDotPlayView: View {
             let completesPuzzle = foundNumeral == puzzle.points.count
             SoundEffectsService.shared.play(.correctMove)
             FeedbackManager.shared.haptic(.correctMove)
-            if !completesPuzzle {
-                NumeralSpeechService.shared.speakNumber(foundNumeral)
-            }
-
             withAnimation(.spring(response: 0.35, dampingFraction: 0.72)) {
                 currentIndex += 1
                 showsHint = false
@@ -1003,7 +996,6 @@ struct DotToDotPlayView: View {
     private func registerGentleMistake() {
         SoundEffectsService.shared.play(.wrongMove)
         FeedbackManager.shared.haptic(.wrongMove)
-        NumeralSpeechService.shared.speakPrompt(expectedNumeral)
 
         wrongRealClearTask?.cancel()
         let capturedReal = wrongRealIndex
@@ -1092,7 +1084,6 @@ struct DotToDotPlayView: View {
                 writingBreakNumeral = nil
             }
             isRestarting = false
-            NumeralSpeechService.shared.speakPrompt(1)
         }
     }
 
@@ -1349,18 +1340,6 @@ struct DotToDotPlayView: View {
                 pointCount: puzzle.points.count,
                 sessionToken: session.token
             )
-        }
-        scheduleInitialPrompt()
-    }
-
-    @MainActor
-    private func scheduleInitialPrompt() {
-        guard !isComplete else { return }
-        initialPromptTask?.cancel()
-        initialPromptTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 450_000_000)
-            guard !Task.isCancelled, hasLoadedConnectionProgress, !isComplete else { return }
-            NumeralSpeechService.shared.speakPrompt(expectedNumeral)
         }
     }
 
@@ -1688,30 +1667,71 @@ private struct DotToDotBoard: View {
     }
 
     private func realDots(in size: CGSize) -> some View {
-        ForEach(Array(puzzle.points.enumerated()), id: \.offset) { index, normalized in
-            Button {
-                if interactionMode == .tap || currentIndex == 0 || UIAccessibility.isVoiceOverRunning {
-                    onRealDotTap(index)
-                } else {
-                    onTraceMiss()
+        let dense = puzzle.points.count >= 20
+        let badgeDiameter: CGFloat = dense ? 31 : 36
+        let anchors = puzzle.points.map { boardPoint($0, in: size) }
+        let labels = DotNumberLabelLayout.positions(
+            for: anchors,
+            in: size,
+            badgeDiameter: badgeDiameter
+        )
+
+        return ZStack {
+            Canvas { context, _ in
+                for index in anchors.indices {
+                    let anchor = anchors[index]
+                    let label = labels[index]
+                    if distance(anchor, label) > 5 {
+                        var leader = Path()
+                        leader.move(to: anchor)
+                        leader.addLine(to: label)
+                        context.stroke(
+                            leader,
+                            with: .color(Color.white.opacity(0.62)),
+                            style: StrokeStyle(lineWidth: 1.5, lineCap: .round)
+                        )
+                    }
+                    context.fill(
+                        Path(
+                            ellipseIn: CGRect(
+                                x: anchor.x - 3,
+                                y: anchor.y - 3,
+                                width: 6,
+                                height: 6
+                            )
+                        ),
+                        with: .color(puzzle.palette.primary)
+                    )
                 }
-            } label: {
-                DotNumberView(
-                    numeral: index + 1,
-                    isSelected: index < currentIndex,
-                    showsHint: index == currentIndex && showsHint,
-                    isWrong: wrongRealIndex == index,
-                    tint: puzzle.palette.primary,
-                    hintPulse: hintPulse,
-                    dense: puzzle.points.count >= 20
-                )
             }
-            .buttonStyle(.plain)
-            .position(boardPoint(normalized, in: size))
-            .accessibilityLabel("Number \(index + 1)")
-            .accessibilityHint(index == currentIndex ? "This is the number to find" : "Choose only when this number is requested")
-            .accessibilitySortPriority(index == currentIndex ? 10 : 1)
-            .accessibilityIdentifier("dot-real-\(index + 1)")
+            .allowsHitTesting(false)
+
+            ForEach(Array(puzzle.points.enumerated()), id: \.offset) { index, _ in
+                Button {
+                    if interactionMode == .tap || currentIndex == 0 || UIAccessibility.isVoiceOverRunning {
+                        onRealDotTap(index)
+                    } else {
+                        onTraceMiss()
+                    }
+                } label: {
+                    DotNumberView(
+                        numeral: index + 1,
+                        isSelected: index < currentIndex,
+                        showsHint: index == currentIndex && showsHint,
+                        isWrong: wrongRealIndex == index,
+                        tint: puzzle.palette.primary,
+                        hintPulse: hintPulse,
+                        dense: dense
+                    )
+                }
+                .buttonStyle(.plain)
+                .position(labels[index])
+                .zIndex(index == currentIndex ? 3 : (index < currentIndex ? 1 : 2))
+                .accessibilityLabel("Number \(index + 1)")
+                .accessibilityHint(index == currentIndex ? "This is the number to find" : "Choose only when this number is requested")
+                .accessibilitySortPriority(index == currentIndex ? 10 : 1)
+                .accessibilityIdentifier("dot-real-\(index + 1)")
+            }
         }
     }
 

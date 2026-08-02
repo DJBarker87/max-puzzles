@@ -69,6 +69,7 @@ final class CometWriterViewModel: ObservableObject {
     @Published private(set) var correctionKind: CometCorrectionKind?
     @Published private(set) var mistakeCount = 0
     @Published private(set) var hintCount = 0
+    @Published private(set) var recallTransform: LetterRecallTransform? = nil
 
     private(set) var correctionCounts: [CometCorrectionKind: Int] = [:]
     private var completedQuality: [StrokeQuality] = []
@@ -80,11 +81,20 @@ final class CometWriterViewModel: ObservableObject {
     init(glyph: LetterGlyph, assistance: TraceAssistance = .followTheGlow) {
         self.glyph = glyph
         self.assistance = assistance
-        feedbackMessage = "Start at the green star."
+        feedbackMessage = assistance == .flySolo
+            ? "Start anywhere and write it in your own size."
+            : "Start at the green star."
     }
 
     var currentStroke: LetterStroke {
         glyph.strokes[min(currentStrokeIndex, glyph.strokes.count - 1)]
+    }
+
+    /// Converts an authored guide point into the size and position chosen during Fly Solo.
+    /// Child traces are already stored in this model space and must not be transformed again.
+    func displayedGuidePoint(_ point: LetterPoint) -> LetterPoint {
+        guard assistance == .flySolo, let recallTransform else { return point }
+        return recallTransform.apply(point)
     }
 
     var activeTrace: [LetterPoint] {
@@ -127,13 +137,38 @@ final class CometWriterViewModel: ObservableObject {
         )
     }
 
-    func beginTrace(at point: LetterPoint) -> CometTraceEvent {
+    func beginTrace(
+        at point: LetterPoint,
+        enforcesWritingLine: Bool = true
+    ) -> CometTraceEvent {
         guard !isRoundComplete else { return .none }
 
         warnedDuringGesture = false
+
+        if assistance == .flySolo {
+            guard ScaleAdaptiveStrokeMatcher.canBegin(
+                at: point,
+                stroke: currentStroke,
+                transform: recallTransform
+            ) else {
+                recordMistake(kind: .start, message: "Begin at the next green star.")
+                warnedDuringGesture = true
+                return .mistake
+            }
+
+            validator = nil
+            traceSurfaceState.begin(at: point)
+            strokeProgress = 0
+            correctionKind = nil
+            feedbackTone = .instruction
+            feedbackMessage = currentStroke.isDot ? "Tap the dot." : "Write it in your own size."
+            return .none
+        }
+
         var nextValidator = LetterPathValidator(
             stroke: currentStroke,
-            baselineTolerance: Self.productionHandwritingBaselineTolerance
+            baselineTolerance: Self.productionHandwritingBaselineTolerance,
+            enforcesBaseline: enforcesWritingLine
         )
         let result = nextValidator.begin(at: point)
 
@@ -153,6 +188,13 @@ final class CometWriterViewModel: ObservableObject {
     }
 
     func continueTrace(at point: LetterPoint) -> CometTraceEvent {
+        if assistance == .flySolo, !activeTrace.isEmpty {
+            appendIfNeeded(point)
+            feedbackTone = .instruction
+            feedbackMessage = "Keep going, then lift at the end."
+            return .none
+        }
+
         guard var nextValidator = validator else { return .none }
 
         let result = nextValidator.add(point)
@@ -190,6 +232,41 @@ final class CometWriterViewModel: ObservableObject {
     }
 
     func endTrace(at point: LetterPoint) -> CometTraceEvent {
+        if assistance == .flySolo {
+            guard !activeTrace.isEmpty else { return .none }
+            appendIfNeeded(point)
+            let trace = activeTrace
+            let match = ScaleAdaptiveStrokeMatcher.match(
+                trace: trace,
+                stroke: currentStroke,
+                glyphOrigin: glyph.strokes[0].start,
+                transform: recallTransform
+            )
+
+            guard match.validation == .complete else {
+                traceSurfaceState.clear()
+                strokeProgress = 0
+                if !warnedDuringGesture {
+                    switch match.validation {
+                    case .wrongStart:
+                        recordMistake(kind: .start, message: "Begin at the next green star.")
+                    case .wrongDirection:
+                        recordMistake(kind: .direction, message: "Try the taught movement direction.")
+                    case .incomplete:
+                        recordMistake(kind: .finish, message: "Finish the whole movement before lifting.")
+                    default:
+                        recordMistake(kind: .track, message: "Let’s look at the shape once more.")
+                    }
+                }
+                return .mistake
+            }
+
+            if recallTransform == nil, let transform = match.transform {
+                recallTransform = transform
+            }
+            return acceptCompletedStroke(trace)
+        }
+
         guard var nextValidator = validator else { return .none }
         let result = nextValidator.end(at: point)
         validator = nil
@@ -213,8 +290,13 @@ final class CometWriterViewModel: ObservableObject {
         }
 
         appendIfNeeded(point)
-        completedQuality.append(Self.quality(of: activeTrace, against: currentStroke))
-        completedTraces.append(activeTrace)
+        return acceptCompletedStroke(activeTrace)
+    }
+
+    private func acceptCompletedStroke(_ trace: [LetterPoint]) -> CometTraceEvent {
+        let expectedPoints = currentStroke.points.map { displayedGuidePoint($0) }
+        completedQuality.append(Self.quality(of: trace, against: expectedPoints))
+        completedTraces.append(trace)
         traceSurfaceState.clear()
         strokeProgress = 0
         correctionKind = nil
@@ -246,7 +328,9 @@ final class CometWriterViewModel: ObservableObject {
         warnedDuringGesture = false
         correctionKind = nil
         feedbackTone = .instruction
-        feedbackMessage = "Start again at the green star."
+        feedbackMessage = assistance == .flySolo
+            ? startPrompt
+            : "Start again at the green star."
     }
 
     /// A system touch cancellation is not a child's mistake and must not affect their score.
@@ -257,7 +341,9 @@ final class CometWriterViewModel: ObservableObject {
         warnedDuringGesture = false
         correctionKind = nil
         feedbackTone = .instruction
-        feedbackMessage = "Start again at the green star."
+        feedbackMessage = assistance == .flySolo
+            ? startPrompt
+            : "Start again at the green star."
     }
 
     func showHint(animated: Bool) {
@@ -280,9 +366,10 @@ final class CometWriterViewModel: ObservableObject {
         hintTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(visibleDuration * 1_000_000_000))
             guard !Task.isCancelled else { return }
-            self?.demonstrationStartedAt = nil
-            self?.isHintVisible = false
-            self?.feedbackMessage = "Now you try. Begin on the green star."
+            guard let self else { return }
+            demonstrationStartedAt = nil
+            isHintVisible = false
+            feedbackMessage = "Now you try. \(startPrompt)"
         }
     }
 
@@ -323,8 +410,9 @@ final class CometWriterViewModel: ObservableObject {
         hintCount = 0
         correctionCounts = [:]
         completedQuality = []
+        recallTransform = nil
         feedbackTone = .instruction
-        feedbackMessage = "Start at the green star."
+        feedbackMessage = startPrompt
     }
 
     private func cancelHint() {
@@ -338,6 +426,13 @@ final class CometWriterViewModel: ObservableObject {
         if activeTrace.last?.distance(to: point) ?? .greatestFiniteMagnitude > 0.006 {
             traceSurfaceState.append(point)
         }
+    }
+
+    private var startPrompt: String {
+        guard assistance == .flySolo else { return "Start at the green star." }
+        return recallTransform == nil
+            ? "Start anywhere and write it in your own size."
+            : "Begin at the next green star."
     }
 
     private func warnOnce(kind: CometCorrectionKind, message: String) -> CometTraceEvent {
@@ -361,13 +456,16 @@ final class CometWriterViewModel: ObservableObject {
         let lengthRatio: CGFloat
     }
 
-    private static func quality(of trace: [LetterPoint], against stroke: LetterStroke) -> StrokeQuality {
+    private static func quality(
+        of trace: [LetterPoint],
+        against guidePoints: [LetterPoint]
+    ) -> StrokeQuality {
         guard !trace.isEmpty else {
             return StrokeQuality(averageDeviation: 0.105, deviationSpread: 0.055, lengthRatio: 2)
         }
 
         let deviations = trace.map { point in
-            stroke.points.map { point.distance(to: $0) }.min() ?? 0.105
+            guidePoints.map { point.distance(to: $0) }.min() ?? 0.105
         }
         let averageDeviation = deviations.reduce(0, +) / CGFloat(deviations.count)
         let variance = deviations.reduce(CGFloat.zero) { partial, value in
@@ -378,7 +476,10 @@ final class CometWriterViewModel: ObservableObject {
         let tracedLength = zip(trace, trace.dropFirst()).reduce(CGFloat.zero) {
             $0 + $1.0.distance(to: $1.1)
         }
-        let lengthRatio = stroke.length > 0 ? tracedLength / stroke.length : 1
+        let guideLength = zip(guidePoints, guidePoints.dropFirst()).reduce(CGFloat.zero) {
+            $0 + $1.0.distance(to: $1.1)
+        }
+        let lengthRatio = guideLength > 0 ? tracedLength / guideLength : 1
 
         return StrokeQuality(
             averageDeviation: averageDeviation,

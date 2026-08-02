@@ -119,7 +119,13 @@ struct LetterTracePad: View {
                         ? "Showing the correct stroke order"
                         : "Stroke \(min(viewModel.currentStrokeIndex + 1, viewModel.glyph.strokes.count)) of \(viewModel.glyph.strokes.count)"
                 )
-                .accessibilityHint("Trace from the green star in the direction of the arrow")
+                .accessibilityHint(
+                    viewModel.assistance == .flySolo
+                        ? (viewModel.recallTransform == nil
+                            ? "Begin anywhere and write the remembered shape at a comfortable size"
+                            : "Begin at the next green star and keep the same size")
+                        : "Trace from the green star in the direction of the arrow"
+                )
                 .accessibilityAddTraits(.allowsDirectInteraction)
                 .accessibilityIdentifier("comet-writer-trace-pad")
         }
@@ -146,7 +152,10 @@ struct LetterTracePad: View {
 
         switch phase {
         case .began:
-            handle(viewModel.beginTrace(at: point))
+            handle(viewModel.beginTrace(
+                at: point,
+                enforcesWritingLine: showsWritingLines
+            ))
         case .moved:
             handle(viewModel.continueTrace(at: point))
         case .ended:
@@ -194,6 +203,10 @@ struct LetterTracePad: View {
             contentInset: contentInset,
             letterScale: letterScale
         ).location(for: point)
+    }
+
+    private func renderedGuide(_ point: LetterPoint, in size: CGSize) -> CGPoint {
+        renderedGlyph(viewModel.displayedGuidePoint(point), in: size)
     }
 
     private func renderedRaw(_ point: LetterPoint, in size: CGSize) -> CGPoint {
@@ -303,7 +316,7 @@ struct LetterTracePad: View {
         size: CGSize,
         color: Color
     ) {
-        let center = renderedGlyph(point, in: size)
+        let center = renderedGuide(point, in: size)
         context.stroke(
             Path(ellipseIn: CGRect(x: center.x - 19, y: center.y - 19, width: 38, height: 38)),
             with: .color(color.opacity(0.95)),
@@ -338,7 +351,7 @@ struct LetterTracePad: View {
             }
 
             if viewModel.assistance != .flySolo || viewModel.isHintVisible {
-                let end = renderedGlyph(stroke.end, in: size)
+                let end = renderedGuide(stroke.end, in: size)
                 context.stroke(
                     Path(ellipseIn: CGRect(x: end.x - 7, y: end.y - 7, width: 14, height: 14)),
                     with: .color(AppTheme.cometGold.opacity(0.82 * opacity)),
@@ -352,7 +365,7 @@ struct LetterTracePad: View {
         guard !stroke.isDot else { return }
 
         for progress in [CGFloat(0.27), 0.52, 0.76] {
-            let center = renderedGlyph(stroke.point(at: progress), in: size)
+            let center = renderedGuide(stroke.point(at: progress), in: size)
             let rect = CGRect(x: center.x - 4, y: center.y - 4, width: 8, height: 8)
             context.fill(Path(ellipseIn: rect), with: .color(AppTheme.cometGold.opacity(0.88)))
         }
@@ -361,8 +374,8 @@ struct LetterTracePad: View {
     private func drawDirectionArrow(for stroke: LetterStroke, in context: inout GraphicsContext, size: CGSize) {
         guard !stroke.isDot, stroke.points.count > 1 else { return }
 
-        let from = renderedGlyph(stroke.point(at: 0.10), in: size)
-        let to = renderedGlyph(stroke.point(at: 0.18), in: size)
+        let from = renderedGuide(stroke.point(at: 0.10), in: size)
+        let to = renderedGuide(stroke.point(at: 0.18), in: size)
         let angle = atan2(to.y - from.y, to.x - from.x)
         let arrowLength: CGFloat = 9
 
@@ -436,7 +449,7 @@ struct LetterTracePad: View {
         showsCometHead: Bool
     ) {
         guard let last = points.last else { return }
-        let head = renderedGlyph(last, in: size)
+        let head = renderedGuide(last, in: size)
 
         if points.count > 1 {
             let demonstrationPath = path(for: points, in: size)
@@ -487,7 +500,7 @@ struct LetterTracePad: View {
             return
         }
 
-        let tracePath = path(for: points, in: size)
+        let tracePath = tracePath(for: points, in: size)
         context.stroke(
             tracePath,
             with: .color(AppTheme.cometCyan.opacity(0.24)),
@@ -519,14 +532,16 @@ struct LetterTracePad: View {
     private func drawStartMarkers(in context: inout GraphicsContext, size: CGSize) {
         let markerIndices: Range<Int>
         if viewModel.assistance == .flySolo {
-            // Recall and word missions intentionally reveal only the next taught start point.
+            // The child's first touch chooses the blank-canvas anchor. Once that transform exists,
+            // reveal only the next relative start so multi-stroke formations stay coherent.
+            guard viewModel.recallTransform != nil || viewModel.isHintVisible else { return }
             markerIndices = viewModel.currentStrokeIndex..<min(viewModel.currentStrokeIndex + 1, viewModel.glyph.strokes.count)
         } else {
             markerIndices = viewModel.currentStrokeIndex..<viewModel.glyph.strokes.count
         }
 
         for index in markerIndices {
-            let center = renderedGlyph(viewModel.glyph.strokes[index].start, in: size)
+            let center = renderedGuide(viewModel.glyph.strokes[index].start, in: size)
             let isCurrent = index == viewModel.currentStrokeIndex
             let glowSize: CGFloat = isCurrent ? 36 : 32
 
@@ -553,6 +568,16 @@ struct LetterTracePad: View {
     }
 
     private func path(for points: [LetterPoint], in size: CGSize) -> Path {
+        var result = Path()
+        guard let first = points.first else { return result }
+        result.move(to: renderedGuide(first, in: size))
+        for point in points.dropFirst() {
+            result.addLine(to: renderedGuide(point, in: size))
+        }
+        return result
+    }
+
+    private func tracePath(for points: [LetterPoint], in size: CGSize) -> Path {
         var result = Path()
         guard let first = points.first else { return result }
         result.move(to: renderedGlyph(first, in: size))

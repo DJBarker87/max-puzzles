@@ -97,6 +97,58 @@ final class MaxPuzzlesTests: XCTestCase {
         XCTAssertEqual(sanitized, [currentID])
     }
 
+    func testBumblebeeSixAndSevenReceiveSeparateReadableLabels() throws {
+        let puzzle = try XCTUnwrap(
+            DotPuzzleCatalog.all.first { $0.title == "Bumblebee" }
+        )
+        let size = CGSize(width: 512, height: 512)
+        let anchors = puzzle.points.map {
+            CGPoint(x: 24 + $0.x * 464, y: 24 + $0.y * 464)
+        }
+        let labels = DotNumberLabelLayout.positions(
+            for: anchors,
+            in: size,
+            badgeDiameter: 36
+        )
+
+        XCTAssertEqual(labels.count, anchors.count)
+        XCTAssertGreaterThan(
+            hypot(labels[5].x - labels[6].x, labels[5].y - labels[6].y),
+            36,
+            "Bumblebee dots 6 and 7 must not cover one another"
+        )
+        XCTAssertEqual(
+            anchors[5].x,
+            24 + puzzle.points[5].x * 464,
+            accuracy: 0.000_1,
+            "Label layout must not mutate the true tracing anchor"
+        )
+    }
+
+    func testColouringLabelHaloMakesTinyFourthRegionEasyToHit() throws {
+        let puzzle = try XCTUnwrap(
+            DotPuzzleCatalog.all.first { $0.title == "Mouse" }
+        )
+        let reference = try XCTUnwrap(puzzle.referenceArt)
+        let sheet = try XCTUnwrap(puzzle.sourceSheet)
+        let slot = reference.row * reference.columns + reference.column + 1
+        let plan = try XCTUnwrap(
+            DownloadedDotPuzzleColourArtwork.plan(sheet: sheet, slot: slot)
+        )
+        let fourth = try XCTUnwrap(plan.swatches.first { $0.id == 4 })
+        let label = try XCTUnwrap(fourth.labelPoints.first)
+        let nearbyPoint = CGPoint(x: label.x + 0.04, y: label.y)
+
+        XCTAssertEqual(
+            DotSemanticMaskHitTester.labelRegionID(
+                at: nearbyPoint,
+                in: plan,
+                within: 0.06
+            ),
+            4
+        )
+    }
+
     func testEveryDownloadedPictureHasAnAuthoredSemanticColourPlan() throws {
         var maskTiles = Set<String>()
         var semanticSignatures = Set<String>()
