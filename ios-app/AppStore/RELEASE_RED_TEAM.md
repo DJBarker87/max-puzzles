@@ -1,14 +1,27 @@
 # App Store release red team
 
-Reviewed: 24 July 2026
+Reviewed: 3 August 2026
 
 ## Verdict
+
+Version 1.6 build 10 was archived from pushed commit `5cd9dac`, uploaded successfully, processed by Apple as `VALID`, and submitted to App Review on 3 August 2026. The guarded pre-submission sync attached the exact build with manual release, populated the en-GB release notes, retained the existing review contact and free availability, and uploaded both ordered eight-image screenshot sets. The independent read-only audit byte-matched all 16 screenshots and verified the listing, categories, Kids ages 6–8 band, review details, build, export-compliance declaration and pricing. A separate repeat query confirms version 1.6 is `WAITING_FOR_REVIEW`.
 
 Version 1.5 build 9 was archived from the parity-fix working tree, uploaded successfully, processed by Apple as `VALID`, and submitted to App Review on 24 July 2026. The independent pre-submission audit verified the exact build, manual release, free pricing, Kids ages 6–8 band, review details, categories, export-compliance declaration, and byte-matched all 16 screenshots. A separate post-submission query confirms the sole active iOS review item targets only version 1.5 and reports `WAITING_FOR_REVIEW`.
 
 Version 1.3 (build 5) was withdrawn from App Review on 18 July 2026. The guarded replacement verified it was the sole iOS review item in `WAITING_FOR_REVIEW`, canceled that submission, waited for `DEVELOPER_REJECTED`, detached build 5 and renamed the same editable version record to 1.4. No delete fallback was used.
 
 Version 1.4 (build 6) is now submitted to App Review with status `WAITING_FOR_REVIEW`. The signed archive matches bundle `com.maxpuzzles.app`, version 1.4, build 6 and iOS 16.0 minimum; Xcode uploaded it successfully and Apple processed it as `VALID`. A pre-submission read-only audit byte-matched all 16 screenshots and verified the listing, categories, Kids band, review details, free pricing and attached build. A separate post-submission query confirms that 1.3 no longer exists, the sole active iOS review item is 1.4, build 6 remains valid and attached, and release is manual. Physical-device and TestFlight checks remain outstanding residual risks.
+
+## Submitted version 1.6 build 10 evidence
+
+- Fly Solo lets a child start the first stroke anywhere and treats that first touch as the invariant anchor for the remembered letter.
+- The completed first stroke establishes the child's chosen scale; later strokes preserve their authored position relative to that anchor without imposing a hidden origin, baseline or exact endpoint.
+- All 236 iOS unit tests pass, including translated and child-scaled recall traces, multi-stroke anchoring and reversed-formation rejection.
+- The signed archive matches bundle `com.maxpuzzles.app`, version 1.6, build 10, iOS 16.0 minimum and `ITSAppUsesNonExemptEncryption = false`.
+- Xcode uploaded build 10 successfully and Apple processed it as `VALID`.
+- The guarded sync attached build 10, kept manual release and populated the complete version 1.6 metadata and review notes.
+- The independent read-only audit verified free pricing, Kids ages 6–8, categories, review contact, no demo account and byte-matched all 16 ordered screenshots.
+- App Store Connect accepted the review submission, and a separate repeat query reports version 1.6 as `WAITING_FOR_REVIEW`.
 
 ## Submitted version 1.4 build 6 evidence
 
